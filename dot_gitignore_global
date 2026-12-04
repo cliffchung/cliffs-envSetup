@@ -79,3 +79,6 @@ screen.png
 nohup.out
 cscope.out
 tags
+
+# Claude Code per-machine settings
+**/.claude/settings.local.json

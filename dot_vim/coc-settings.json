@@ -1,5 +1,4 @@
 {
-  "coc.preferences.node": "/Users/cliffchung/bin/node",
   "coc.preferences.silentAutoupdate": true,
   "notification.disabledProgressSources": ["*"],
   "suggest.noselect": true,

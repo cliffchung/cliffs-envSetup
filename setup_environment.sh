@@ -145,7 +145,7 @@ install_apt_essentials() {
     info "Updating apt package list..."
     sudo apt-get update -qq
 
-    local packages=(git curl zsh vim tmux ripgrep fzf xclip)
+    local packages=(git curl zsh vim tmux ripgrep fzf xclip universal-ctags)
     for pkg in "${packages[@]}"; do
         pkg_install "$pkg"
     done
@@ -163,15 +163,75 @@ install_vim_plug() {
     info "Setting up vim-plug"
     local vim_plug="${ROOT_DIR}/.vim/autoload/plug.vim"
 
-    if [[ -f "${vim_plug}" ]]; then
-        info "vim-plug already installed, skipping"
+    # plug.vim normally arrives with dot_vim/; download it only if missing
+    if [[ ! -f "${vim_plug}" ]]; then
+        curl -fLo "${vim_plug}" --create-dirs \
+            https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
+    fi
+
+    # Always install any missing plugins, so a re-run picks up new Plug lines.
+    # (The vimrc also does this on startup; doing it here avoids a slow first launch.)
+    info "Installing vim plugins..."
+    vim -E -s -u "${ROOT_DIR}/.vimrc" +'PlugInstall --sync' +qall < /dev/null || \
+        warn "PlugInstall reported errors; run :PlugInstall inside vim to see them"
+}
+
+install_ctags() {
+    # Tagbar needs Universal Ctags; macOS's /usr/bin/ctags (BSD) doesn't work.
+    if ctags --version 2>/dev/null | grep -q "Universal Ctags"; then
+        info "Universal Ctags already installed, skipping"
+        return 0
+    fi
+    pkg_install universal-ctags
+}
+
+install_rust_analyzer() {
+    # Used by coc-rust-analyzer in vim (only installed where Rust is present)
+    if ! command_exists rustup; then
+        info "rustup not found, skipping rust-analyzer"
+        return 0
+    fi
+    if rustup component list --installed 2>/dev/null | grep -q '^rust-analyzer'; then
+        info "rust-analyzer already installed, skipping"
+        return 0
+    fi
+    info "Installing rust-analyzer via rustup..."
+    rustup component add rust-analyzer
+}
+
+install_firefox_prefs() {
+    # Only M1/M2 Macs: they have no hardware AV1 decoder (M3+ do). See firefox/user.js.
+    if ! ${IS_MAC}; then return 0; fi
+    local chip
+    local m1_m2_re='^Apple M[12]( |$)'
+    chip="$(sysctl -n machdep.cpu.brand_string 2>/dev/null || true)"
+    if [[ ! "${chip}" =~ ${m1_m2_re} ]]; then
+        info "Firefox AV1 prefs not needed on '${chip:-this Mac}', skipping"
         return 0
     fi
 
-    curl -fLo "${vim_plug}" --create-dirs \
-        https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
-    info "Running :PlugInstall..."
-    vim +PlugInstall +qall
+    local profiles_dir="${ROOT_DIR}/Library/Application Support/Firefox/Profiles"
+    if [[ ! -d "${profiles_dir}" ]]; then
+        info "No Firefox profiles found, skipping Firefox prefs"
+        return 0
+    fi
+
+    local src="${SCRIPT_DIR}/firefox/user.js"
+    local profile
+    for profile in "${profiles_dir}"/*/; do
+        [[ -f "${profile}prefs.js" ]] || continue   # skip never-used profiles
+        local dest="${profile}user.js"
+        if [[ -f "${dest}" ]] && ! cmp -s "${src}" "${dest}"; then
+            make_backup_directory
+            local backup
+            backup="${BACKUP_DIR}/firefox-$(basename "${profile}")-user.js"
+            info "Backing up ${dest} -> ${backup}"
+            cp "${dest}" "${backup}"
+        fi
+        info "Installing Firefox prefs -> ${dest}"
+        cp "${src}" "${dest}"
+    done
+    info "Restart Firefox for the prefs to take effect"
 }
 
 install_oh_my_zsh() {
@@ -257,7 +317,7 @@ install_node() {
 setup_git_credential_helper() {
     local gitconfig_local="${ROOT_DIR}/.gitconfig_local"
     if [[ -f "${gitconfig_local}" ]]; then
-        info "~/.gitconfig_local already exists, skipping credential helper setup"
+        info "${gitconfig_local} already exists, skipping credential helper setup"
         return 0
     fi
 
@@ -340,6 +400,8 @@ install_tmux
 install_powerline_fonts
 install_ripgrep
 install_fzf
+install_ctags
+install_rust_analyzer
 install_zsh_syntax_highlighting
 
 # Copy dotfiles (do this AFTER tools are installed so our configs take effect)
@@ -354,11 +416,17 @@ set_default_shell
 # Configure git credential helper per platform
 setup_git_credential_helper
 
+# Browser tweaks (no-op except on M1/M2 Macs with Firefox)
+install_firefox_prefs
+
 echo ""
 info "Setup complete!"
 echo ""
 echo "Next steps:"
-echo "  1. Edit ~/.gitconfig and set your [user] name and email"
+echo "  1. Set your git email in ~/.gitconfig_local (kept out of the repo):"
+echo "       git config --file ~/.gitconfig_local user.email you@example.com"
 echo "  2. Open a new terminal (or run: source ~/.zshrc)"
 echo "  3. Inside tmux, press 'C-a I' to install tmux plugins"
-echo "  4. In vim, run :CocInstall coc-clangd (and any other CoC extensions you need)"
+echo "  4. Open vim once: CoC installs its language servers automatically"
+echo "     (TypeScript, Python, JSON/YAML/Markdown; Rust if cargo exists; Swift if sourcekit-lsp exists)"
+echo "  5. Put machine-only shell config in ~/.zshrc_machine (never overwritten)"

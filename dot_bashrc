@@ -115,3 +115,6 @@ fi
 [[ -f ~/.environment ]] && source ~/.environment
 
 [ -f ~/.fzf.bash ] && source ~/.fzf.bash
+
+# Rust toolchain (rustup), if installed
+[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"

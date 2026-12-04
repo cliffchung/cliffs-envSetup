@@ -8,7 +8,7 @@ ZSH_THEME=""
 DISABLE_AUTO_TITLE="true"
 
 # Auto-update every 30 days
-export UPDATE_ZSH_DAYS=30
+export UPDATE_ZSH_DAYS=120
 
 # Plugins (fzf keybindings loaded manually at end of file)
 plugins=(tmux git)

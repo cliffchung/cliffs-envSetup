@@ -22,13 +22,19 @@ git pull && ./setup_environment.sh
 
 ## Machine-specific config (never overwritten, not in the repo)
 
+The repo stays generic; each machine keeps its own customizations in these files.
+
 | File | Use it for |
 |---|---|
-| `~/.zshrc_machine` | PATH entries, aliases, SDKs that only exist on this machine |
+| `~/.zshrc_machine` | PATH entries, aliases, SDKs, tool-installer snippets for this machine only |
 | `~/.gitconfig_local` | `user.email`, credential helper |
 | `~/.environment` | extra environment for bash |
 
-`dot_zshrc_machine` in the repo is only an example; the script doesn't install it.
+- `~/.zshrc_machine` is sourced at the end of `~/.zshrc` (just before syntax
+  highlighting), so its PATH entries and functions override the generic setup.
+  The script seeds it from `dot_zshrc_machine` the first time, then never touches it.
+- Tool installers (gcloud, rustup, etc.) often append to `~/.zshrc`; move those
+  lines into `~/.zshrc_machine`, or the next `./setup_environment.sh` replaces them.
 
 ## Vim
 

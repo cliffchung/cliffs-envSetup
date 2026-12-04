@@ -7,7 +7,7 @@ ZSH_THEME=""
 # Disable auto-setting terminal title (managed via tmux)
 DISABLE_AUTO_TITLE="true"
 
-# Auto-update every 30 days
+# Auto-update every 120 days
 export UPDATE_ZSH_DAYS=120
 
 # Plugins (fzf keybindings loaded manually at end of file)
@@ -24,10 +24,18 @@ ZSH_TMUX_AUTOQUIT=false
 export LANG=en_US.UTF-8
 export LC_ALL=en_US.UTF-8
 
-# Homebrew (must be before oh-my-zsh so plugins like tmux can find brew-installed binaries)
-if [[ "$OSTYPE" == darwin* ]]; then
-    [[ -x /opt/homebrew/bin/brew ]] && eval "$(/opt/homebrew/bin/brew shellenv)"
-fi
+# Homebrew: find it once (Apple Silicon, Intel Mac, or Linuxbrew). Its PATH is
+# added here so oh-my-zsh plugins like tmux can find brew-installed binaries,
+# and again at the end of this file so it stays ahead of /usr/bin.
+unset HOMEBREW_PREFIX
+for _brew_prefix in /opt/homebrew /usr/local /home/linuxbrew/.linuxbrew; do
+    if [[ -x "$_brew_prefix/bin/brew" ]]; then
+        export HOMEBREW_PREFIX="$_brew_prefix"
+        break
+    fi
+done
+unset _brew_prefix
+[[ -n "$HOMEBREW_PREFIX" ]] && export PATH="$HOMEBREW_PREFIX/bin:$HOMEBREW_PREFIX/sbin:$PATH"
 
 # PATH (deduplicated via typeset -U)
 export PATH="${HOME}/.pyenv/shims:${HOME}/bin:${HOME}/.local/bin:${HOME}/.toolbox/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:${HOME}/.cargo/bin:${PATH}"
@@ -174,9 +182,6 @@ if command -v rbenv &> /dev/null; then
     eval "$(rbenv init - zsh)"
 fi
 
-# Machine-specific overrides
-[[ -f ~/.zshrc_machine ]] && source ~/.zshrc_machine
-
 # fzf keybindings and completion.
 # Prefer fzf's built-in integration (fzf >= 0.48) so it stays correct across
 # `brew upgrade fzf` -- the generated ~/.fzf.zsh pins a versioned Cellar path
@@ -187,14 +192,19 @@ elif [[ -f ~/.fzf.zsh ]]; then
   source ~/.fzf.zsh
 fi
 
-# Inlined brew shellenv to avoid subprocess on startup
-export HOMEBREW_PREFIX="/opt/homebrew"
-export HOMEBREW_CELLAR="/opt/homebrew/Cellar"
-export HOMEBREW_REPOSITORY="/opt/homebrew"
-fpath=("/opt/homebrew/share/zsh/site-functions" $fpath)
-export PATH="/opt/homebrew/bin:/opt/homebrew/sbin:${PATH}"
-[ -z "${MANPATH-}" ] || export MANPATH=":${MANPATH#:}"
-export INFOPATH="/opt/homebrew/share/info:${INFOPATH:-}"
+# Homebrew environment, inlined (same as `brew shellenv` without the subprocess)
+if [[ -n "$HOMEBREW_PREFIX" ]]; then
+    export HOMEBREW_CELLAR="$HOMEBREW_PREFIX/Cellar"
+    if [[ "$HOMEBREW_PREFIX" == /usr/local ]]; then
+        export HOMEBREW_REPOSITORY="$HOMEBREW_PREFIX/Homebrew"
+    else
+        export HOMEBREW_REPOSITORY="$HOMEBREW_PREFIX"
+    fi
+    fpath=("$HOMEBREW_PREFIX/share/zsh/site-functions" $fpath)
+    export PATH="$HOMEBREW_PREFIX/bin:$HOMEBREW_PREFIX/sbin:${PATH}"
+    [ -z "${MANPATH-}" ] || export MANPATH=":${MANPATH#:}"
+    export INFOPATH="$HOMEBREW_PREFIX/share/info:${INFOPATH:-}"
+fi
 
 # Lazy-load conda for faster shell startup
 if [[ -f "${HOME}/bin/miniconda3/bin/conda" ]]; then
@@ -235,9 +245,13 @@ fi
 # Source local bin env (if installed)
 [[ -f "$HOME/.local/bin/env" ]] && . "$HOME/.local/bin/env"
 
+# Machine-specific config, sourced after all the generic setup above so its
+# PATH entries and functions win (see dot_zshrc_machine for the template)
+[[ -f ~/.zshrc_machine ]] && source ~/.zshrc_machine
+
 # zsh-syntax-highlighting (must be last)
-if [[ -f /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]]; then
-    source /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+if [[ -n "$HOMEBREW_PREFIX" && -f "$HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]]; then
+    source "$HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
 elif [[ -f ~/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]]; then
     source ~/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 fi

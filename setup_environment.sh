@@ -118,6 +118,14 @@ copy_dot_files() {
         cp -r "${dir}/"* "${ROOT_DIR}/${new_dirname}/" 2>/dev/null || true
         cp -r "${dir}/".[!.]* "${ROOT_DIR}/${new_dirname}/" 2>/dev/null || true
     done < <(find "${SCRIPT_DIR}" -maxdepth 1 -type d -name "dot_*" -print0)
+
+    # Machine-specific zsh config: seed from the template once, never overwrite
+    if [[ ! -f "${ROOT_DIR}/.zshrc_machine" ]]; then
+        info "Creating ${ROOT_DIR}/.zshrc_machine from template (edit it for this machine)"
+        cp "${SCRIPT_DIR}/dot_zshrc_machine" "${ROOT_DIR}/.zshrc_machine"
+    else
+        info "Keeping existing ${ROOT_DIR}/.zshrc_machine"
+    fi
 }
 
 install_homebrew() {

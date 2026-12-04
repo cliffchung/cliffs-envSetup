@@ -5,7 +5,7 @@ Dotfiles and a setup script for macOS and Linux (zsh, vim, tmux, git).
 ## New machine
 
 ```sh
-git clone https://github.com/ctschung/cliffs-envSetup.git ~/workspace/cliffs-envSetup
+git clone https://github.com/cliffchung/cliffs-envSetup.git ~/workspace/cliffs-envSetup
 cd ~/workspace/cliffs-envSetup
 ./setup_environment.sh
 ```

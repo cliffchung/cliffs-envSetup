@@ -39,7 +39,12 @@ self=$0
 target=$(list | fzf --ansi --delimiter="$tab" --with-nth=2.. --color=16 \
   --height=100% --no-border --reverse --info=hidden --prompt='go to  ' \
   --bind "start:reload-sync('$self' --list --states)" \
-  --preview 'tmux capture-pane -ep -t {1}' --preview-window='down,65%,border-top,noinfo' |
-  cut -f1)
+  --preview 'tmux capture-pane -ep -t {1}' --preview-window='down,65%,border-top' |
+  cut -f1; exit "${PIPESTATUS[1]}")
+rc=$?
+# 1 is no match and 130 is Esc; otherwise keep the popup open so the error can be read
+if (( rc != 0 && rc != 1 && rc != 130 )); then
+  read -rsn1 -p "tmux-jump: fzf failed ($rc). Press any key."
+fi
 [[ -n $target ]] && tmux switch-client -t "$target"
 exit 0

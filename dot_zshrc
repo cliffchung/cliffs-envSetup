@@ -19,6 +19,9 @@ ZSH_TMUX_AUTOSTART_ONCE=true
 ZSH_TMUX_FIXTERM=true
 ZSH_TMUX_AUTOCONNECT=true
 ZSH_TMUX_AUTOQUIT=false
+# Ghostty's quick terminal is a plain shell; attaching it too would mirror the
+# main session and resize it to the smaller window
+[[ -n "$GHOSTTY_QUICK_TERMINAL" ]] && ZSH_TMUX_AUTOSTART=false
 
 # Locale
 export LANG=en_US.UTF-8
@@ -255,3 +258,22 @@ if [[ -n "$HOMEBREW_PREFIX" && -f "$HOMEBREW_PREFIX/share/zsh-syntax-highlightin
 elif [[ -f ~/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]]; then
     source ~/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 fi
+
+# Tint the terminal background while an ssh session is open
+autoload -Uz add-zsh-hook
+ssh_tint_on() {
+  if [[ $3 == (ssh|mosh)\ * ]]; then
+    local tint='#eadcf5'
+    [[ $(defaults read -g AppleInterfaceStyle 2>/dev/null) == Dark ]] && tint='#33203f'
+    printf '\e]11;%s\a' "$tint"
+    SSH_TINTED=1
+  fi
+}
+ssh_tint_off() {
+  if [[ -n $SSH_TINTED ]]; then
+    printf '\e]111\a'
+    unset SSH_TINTED
+  fi
+}
+add-zsh-hook preexec ssh_tint_on
+add-zsh-hook precmd ssh_tint_off

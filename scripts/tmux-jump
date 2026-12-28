@@ -1,0 +1,45 @@
+#!/bin/bash
+# tmux-jump: fuzzy-find any pane and go to it, with a live preview (bound to C-a f).
+# Claude Code panes show the agent's name and state; ones waiting for you come first.
+# Needs fzf. The agent states also need claude and jq, and are left out without them.
+tab=$'\t'
+
+# target <tab> window <tab> state <tab> what is in the pane
+list() {
+  local states="" claude
+  # tmux's PATH may lack nvm's, where npm-installed claude lives
+  claude=$(command -v claude || ls -t ~/.nvm/versions/node/*/bin/claude 2>/dev/null | head -1)
+  [[ $1 == --states && -n $claude ]] && states=$("$claude" agents --json 2>/dev/null |
+    jq -r '.[] | [.name, (if .status == "busy" then "working"
+                          elif .state == "blocked" then "waiting"
+                          else (.state // "idle" | if . == "working" then "idle" else . end) end)] | @tsv' 2>/dev/null)
+  local here
+  here=$(tmux display-message -p '#{pane_id}')
+  tmux list-panes -a -F "#{pane_id}${tab}#{session_name}:#{window_index}.#{pane_index}${tab}#{window_name}${tab}#{pane_current_command}${tab}#{b:pane_current_path}${tab}#{pane_title}" |
+    STATES="$states" HERE="$here" awk -F'\t' '
+      BEGIN {
+        n = split(ENVIRON["STATES"], rows, "\n")
+        for (i = 1; i <= n; i++) { split(rows[i], f, "\t"); state[f[1]] = f[2] }
+        color["waiting"] = "\033[33m"; color["working"] = "\033[32m"
+      }
+      $1 == ENVIRON["HERE"] { next }
+      {
+        what = $4 "  " $5; s = ""; rank = 2
+        if ($4 ~ /^claude/) {
+          what = $6; sub(/^[^ ]+ /, "", what)      # drop the leading status glyph
+          s = state[what]; rank = (s == "waiting") ? 0 : 1
+        }
+        printf "%d\t%s\t%-7s %-16s %s%-8s\033[0m %s\n", rank, $2, $2, $3, color[s], s, what
+      }' | sort -s -t"$tab" -k1,1n | cut -f2-
+}
+
+if [[ $1 == --list ]]; then list "$2"; exit; fi
+
+self=$0
+target=$(list | fzf --ansi --delimiter="$tab" --with-nth=2.. --color=16 \
+  --height=100% --no-border --reverse --info=hidden --prompt='go to  ' \
+  --bind "start:reload-sync('$self' --list --states)" \
+  --preview 'tmux capture-pane -ep -t {1}' --preview-window='down,65%,border-top,noinfo' |
+  cut -f1)
+[[ -n $target ]] && tmux switch-client -t "$target"
+exit 0

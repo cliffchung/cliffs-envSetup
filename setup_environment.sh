@@ -242,6 +242,19 @@ install_firefox_prefs() {
     info "Restart Firefox for the prefs to take effect"
 }
 
+# Copy one file into place, backing up a different one that is already there
+install_file() {
+    local src="$1" dest="$2"
+    mkdir -p "$(dirname "${dest}")"
+    if [[ -f "${dest}" ]] && ! cmp -s "${src}" "${dest}"; then
+        make_backup_directory
+        info "Backing up ${dest} -> ${BACKUP_DIR}/$(basename "$(dirname "${dest}")")-$(basename "${dest}")"
+        cp "${dest}" "${BACKUP_DIR}/$(basename "$(dirname "${dest}")")-$(basename "${dest}")"
+    fi
+    info "Installing ${dest}"
+    cp "${src}" "${dest}"
+}
+
 install_oh_my_zsh() {
     info "Setting up oh-my-zsh"
     local omz_dir="${ROOT_DIR}/.oh-my-zsh"
@@ -414,6 +427,10 @@ install_zsh_syntax_highlighting
 
 # Copy dotfiles (do this AFTER tools are installed so our configs take effect)
 copy_dot_files
+
+# Ghostty settings, and the pane finder that ~/.tmux.conf binds to C-a f
+install_file "${SCRIPT_DIR}/ghostty/config" "${ROOT_DIR}/.config/ghostty/config"
+install_file "${SCRIPT_DIR}/scripts/tmux-jump" "${BIN_DIR}/tmux-jump"
 
 # Install vim plugins (do this AFTER dotfiles are copied so vimrc is in place)
 install_vim_plug

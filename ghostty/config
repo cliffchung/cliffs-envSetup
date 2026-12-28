@@ -1,0 +1,65 @@
+# ---- Look ----
+font-size = 14
+theme = dark:Catppuccin Mocha,light:Catppuccin Latte
+window-padding-x = 8
+window-padding-y = 4
+window-padding-balance = true
+# Draw the artifact icon (U+29C9) from a monospace font instead of the STIX Two Math fallback
+font-codepoint-map = U+29C9=JuliaMono
+
+# ---- Mouse and clipboard ----
+# tmux owns the mouse and copies what you select. Hold Shift to select with Ghostty
+# instead (always works, even if an app asks for Shift too); that copies as well.
+mouse-shift-capture = never
+copy-on-select = clipboard
+mouse-hide-while-typing = true
+
+# ---- Session ----
+# Reopen windows and tabs after a quit; tmux still has what was in them
+window-save-state = always
+# SSH: copy Ghostty terminfo to new hosts, fall back to xterm-256color if that fails
+shell-integration-features = ssh-terminfo,ssh-env
+
+# ---- Keys ----
+macos-option-as-alt = true
+keybind = global:ctrl+grave_accent=toggle_quick_terminal
+
+# Cmd keys drive tmux (prefix C-a is \x01; see ~/.tmux.conf), here and over ssh.
+# Every tab runs tmux, so Ghostty's own tabs and splits would only mirror the session.
+#   Cmd+T new window       Cmd+1..9 go to window     Cmd+Opt+Left/Right previous/next window
+#   Cmd+D split right      Cmd+Shift+D split down    Cmd+Shift+Enter zoom the pane
+#   Cmd+P find any pane    Cmd+J scratch shell       Cmd+F search scrollback
+#   Cmd+W close the pane (asks first)
+keybind = super+t=text:\x01c
+keybind = super+d=text:\x01\\
+keybind = super+shift+d=text:\x01-
+keybind = super+shift+enter=text:\x01z
+keybind = super+p=text:\x01f
+keybind = super+j=text:\x01j
+keybind = super+f=text:\x01/
+keybind = super+w=text:\x01x
+keybind = super+alt+arrow_left=csi:5;5~
+keybind = super+alt+arrow_right=csi:6;5~
+# Start of line. Ghostty's default sends C-a, which tmux would take as its prefix.
+keybind = super+arrow_left=csi:H
+# Ghostty's defaults use the physical digit keys, so those are the ones to replace
+keybind = super+digit_1=esc:1
+keybind = super+digit_2=esc:2
+keybind = super+digit_3=esc:3
+keybind = super+digit_4=esc:4
+keybind = super+digit_5=esc:5
+keybind = super+digit_6=esc:6
+keybind = super+digit_7=esc:7
+keybind = super+digit_8=esc:8
+keybind = super+digit_9=esc:9
+keybind = super+1=esc:1
+keybind = super+2=esc:2
+keybind = super+3=esc:3
+keybind = super+4=esc:4
+keybind = super+5=esc:5
+keybind = super+6=esc:6
+keybind = super+7=esc:7
+keybind = super+8=esc:8
+keybind = super+9=esc:9
+# Real Ghostty tabs, one per machine: Cmd+Shift+[ and ] or Ctrl+Tab switch between them
+keybind = super+alt+t=new_tab

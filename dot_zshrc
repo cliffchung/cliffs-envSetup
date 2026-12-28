@@ -19,6 +19,9 @@ ZSH_TMUX_AUTOSTART_ONCE=true
 ZSH_TMUX_FIXTERM=true
 ZSH_TMUX_AUTOCONNECT=true
 ZSH_TMUX_AUTOQUIT=false
+# Ghostty's quick terminal is a plain shell; attaching it too would mirror the
+# main session and resize it to the smaller window
+[[ -n "$GHOSTTY_QUICK_TERMINAL" ]] && ZSH_TMUX_AUTOSTART=false
 
 # Locale
 export LANG=en_US.UTF-8

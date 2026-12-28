@@ -4,6 +4,8 @@ theme = dark:Catppuccin Mocha,light:Catppuccin Latte
 window-padding-x = 8
 window-padding-y = 4
 window-padding-balance = true
+# Run the tmux bar's background out to the window edges
+window-padding-color = extend
 # Draw the artifact icon (U+29C9) from a monospace font instead of the STIX Two Math fallback
 font-codepoint-map = U+29C9=JuliaMono
 

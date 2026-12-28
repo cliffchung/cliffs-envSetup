@@ -6,8 +6,10 @@ tab=$'\t'
 
 # target <tab> window <tab> state <tab> what is in the pane
 list() {
-  local states=""
-  [[ $1 == --states ]] && states=$(claude agents --json 2>/dev/null |
+  local states="" claude
+  # tmux's PATH may lack nvm's, where npm-installed claude lives
+  claude=$(command -v claude || ls -t ~/.nvm/versions/node/*/bin/claude 2>/dev/null | head -1)
+  [[ $1 == --states && -n $claude ]] && states=$("$claude" agents --json 2>/dev/null |
     jq -r '.[] | [.name, (if .status == "busy" then "working"
                           elif .state == "blocked" then "waiting"
                           else (.state // "idle" | if . == "working" then "idle" else . end) end)] | @tsv' 2>/dev/null)

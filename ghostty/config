@@ -2,8 +2,13 @@
 font-size = 14
 theme = dark:Catppuccin Mocha,light:Catppuccin Latte
 window-padding-x = 8
-window-padding-y = 4
-window-padding-balance = true
+# Spare height goes above the first row, so the tmux bar sits at the bottom edge instead
+# of having a strip under it. A window is rarely a whole number of rows tall; resizing in
+# whole rows keeps the remainder, and so this gap, the same. If the strip comes back at
+# another window size, adjust the 10 (one row is 18).
+window-padding-y = 10,0
+window-padding-balance = false
+window-step-resize = true
 # Run the tmux bar's background out to the window edges
 window-padding-color = extend
 # Draw the artifact icon (U+29C9) from a monospace font instead of the STIX Two Math fallback
